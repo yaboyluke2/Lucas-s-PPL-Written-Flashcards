@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pilot Flashcards</title>
+<meta name="theme-color" content="#E9EEF1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1824" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pilot Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#E9EEF1; --card:#F8FAFB; --ink:#12263F; --ink-soft:#4B5C70; --rule:#B7C3CE;
+  --blue:#2B6CB0; --blue-wash:#DCE8F4; --red:#C8202F; --yellow:#F5C518; --black:#111418; --green:#2F7D5B;
+  --grid:rgba(18,38,63,.06);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0E1824; --card:#16253A; --ink:#E6EEF6; --ink-soft:#9DB0C4; --rule:#2C3E55;
+    --blue:#6CA8E8; --blue-wash:#1C3250; --red:#E5525F; --green:#4FB88A;
+    --grid:rgba(230,238,246,.05);
+    color-scheme: dark;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  -webkit-tap-highlight-color:transparent; overscroll-behavior-y:contain;
+  margin:0; min-height:100vh; color:var(--ink); background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:72px 72px;
+  font-family:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; font-size:17px; line-height:1.45;
+  padding-bottom:env(safe-area-inset-bottom,0);
+}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue); outline-offset:3px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left))}
+
+/* header */
+header{padding:calc(14px + env(safe-area-inset-top,0)) 0 0}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.badge{border:0;background:none;color:var(--ink-soft);font-size:.82rem;padding:4px 0;display:flex;align-items:center;gap:6px;margin-top:3px}
+.badge[hidden]{display:none}
+.badge::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--rule)}
+.badge[data-state=ok]::before{background:var(--green)}
+.badge[data-state=syncing]::before{background:var(--yellow)}
+.badge[data-state=error]::before{background:var(--red)}
+.brand{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.7rem;letter-spacing:.01em;line-height:1;margin:0 0 10px}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--ink)}
+nav button{background:none;border:0;padding:9px 14px 8px;font-weight:600;color:var(--ink-soft);border-bottom:4px solid transparent;margin-bottom:-2px}
+nav button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--blue)}
+nav button:hover{color:var(--ink)}
+main{padding:20px 0 60px}
+
+/* study */
+.strip{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;justify-content:space-between;margin-bottom:12px;color:var(--ink-soft);font-size:.95rem}
+.strip b{color:var(--ink);font-weight:600}
+.tally span{margin-right:14px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center}
+.controls select,.btn{background:var(--card);border:1.5px solid var(--ink);border-radius:6px;padding:6px 12px;font-size:.92rem;font-weight:500}
+.controls select,input[type=text],input[type=password]{font-size:16px}
+input[type=password]{background:var(--card);border:1.5px solid var(--ink);border-radius:6px;padding:9px 12px;width:100%;margin:0 0 10px}
+.btn:hover{background:var(--blue-wash)}
+.btn.primary{background:var(--ink);color:var(--paper);font-weight:600}
+.btn.primary:hover{background:var(--blue);color:#fff}
+.btn[disabled]{opacity:.4;cursor:default}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.spacer{flex:1}
+
+.card.front{cursor:pointer}
+.card{
+  position:relative;background:var(--card);border:2px solid var(--ink);border-radius:4px;
+  outline:1px solid var(--ink);outline-offset:4px;margin:6px 5px 18px;padding:26px clamp(18px,4vw,34px) 18px;
+}
+.question{font-size:clamp(1.3rem,3.6vw,1.75rem);line-height:1.28;font-weight:500;margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.card.revealed .question{font-size:1.02rem;line-height:1.35;color:var(--ink-soft);font-weight:500}
+figure{margin:18px 0 0;text-align:center}
+figure img{display:block;margin:0 auto;max-width:100%;max-height:44vh;object-fit:contain;background:#fff;border:1px solid var(--rule);border-radius:3px;cursor:zoom-in}
+.imgfail{border:1.5px dashed var(--rule);padding:18px;color:var(--ink-soft);font-size:.92rem}
+.imgfail a{color:var(--blue)}
+.reveal{display:block;width:100%;margin-top:26px}
+.reveal .btn{width:100%;padding:13px;font-size:1.05rem}
+.answer{margin:22px 0 0;padding:4px 0 4px 16px;border-left:5px solid var(--blue);font-size:clamp(1.15rem,3.2vw,1.45rem);line-height:1.35;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+.acs{margin:22px 0 0 auto;max-width:78%;text-align:right;font-size:.78rem;line-height:1.35;color:var(--ink-soft)}
+.acs p{margin:0 0 5px}
+.acs .t{font-weight:600;color:var(--ink)}
+.acs .sub{display:block}
+.acs .more{font-style:italic}
+
+/* signs */
+.signs-bar{position:sticky;bottom:0;z-index:5;margin:0 -18px;padding:10px 13px calc(8px + env(safe-area-inset-bottom,0));background:linear-gradient(to top,var(--paper) 80%,transparent)}
+.signs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 5px}
+.sign{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;border-radius:6px;padding:12px 8px 11px;line-height:1.05;
+  text-align:center;position:relative;overflow:hidden;border:3px solid;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;touch-action:manipulation;
+}
+.sign .big{display:block;font-size:clamp(1.15rem,4.4vw,1.55rem)}
+.sign .small{display:block;font-family:'Barlow',sans-serif;font-weight:500;font-size:.74rem;margin-top:5px;line-height:1.2}
+.sign .key{display:none}
+@media (hover:hover){.sign .key{display:inline-block;position:absolute;top:4px;left:7px;font-family:'Barlow',sans-serif;font-size:.66rem;font-weight:600;opacity:.7}}
+.sign.miss{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0 0 3px var(--red)}
+.sign.again{background:var(--yellow);color:var(--black);border-color:var(--black);box-shadow:0 0 0 3px var(--yellow)}
+.sign.done{background:var(--black);color:var(--yellow);border-color:var(--yellow);box-shadow:0 0 0 3px var(--black)}
+.sign:active{transform:translateY(2px)}
+.sign.done::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:var(--red)}
+.sign.done.charging::after{animation:charge .45s linear .25s forwards}
+@keyframes charge{to{width:100%}}
+.hint{margin:10px 5px 0;color:var(--ink-soft);font-size:.82rem;text-align:center}
+
+.empty{background:var(--card);border:2px solid var(--ink);padding:28px clamp(18px,4vw,34px);margin:6px 5px;border-radius:4px;outline:1px solid var(--ink);outline-offset:4px}
+.empty h2{font-family:'Barlow Condensed',sans-serif;font-size:1.8rem;margin:0 0 8px;line-height:1.1}
+.empty p{margin:0 0 14px}
+.empty .row{display:flex;gap:10px;flex-wrap:wrap}
+
+/* topics */
+h2.page{font-family:'Barlow Condensed',sans-serif;font-size:1.9rem;margin:0 0 6px;line-height:1.1}
+.lead{color:var(--ink-soft);margin:0 0 16px}
+details.area{background:var(--card);border:1.5px solid var(--ink);border-radius:4px;margin:0 0 10px}
+details.area>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer}
+details.area>summary::-webkit-details-marker{display:none}
+details.area>summary::before{content:"";width:8px;height:8px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.area[open]>summary::before{transform:rotate(45deg)}
+.aname{font-weight:600;flex:1}
+.meta{color:var(--ink-soft);font-size:.85rem;white-space:nowrap}
+.topic{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 40px;border-top:1px solid var(--rule)}
+.topic label,.areahead label{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--blue);flex:none}
+.areahead{display:flex;align-items:center;gap:10px;flex:1}
+
+/* stats */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 24px}
+.tile{background:var(--card);border:1.5px solid var(--ink);border-radius:4px;padding:10px 14px}
+.tile b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:2rem;line-height:1.05}
+.tile span{color:var(--ink-soft);font-size:.86rem}
+h3{font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;margin:26px 0 8px;line-height:1.1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:640px){.two{grid-template-columns:1fr}.signs{gap:10px}.signs-bar{margin:0 -12px}}
+.row-s{padding:8px 0;border-top:1px solid var(--rule)}
+.row-s:first-child{border-top:0}
+.row-s .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.row-s .nm{font-weight:600}
+.row-s .ar{display:block;color:var(--ink-soft);font-size:.8rem}
+.row-s .pc{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1.25rem}
+.bar{height:9px;background:var(--blue-wash);border-radius:2px;margin-top:5px;position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;display:block;background:var(--blue)}
+.bar.weak i{background:var(--red)}
+.bar.strong i{background:var(--green)}
+.bar.none{background:none;border:1px dashed var(--rule)}
+.note{color:var(--ink-soft);font-size:.86rem;margin:6px 0 0}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.seg button{background:var(--card);border:0;padding:5px 12px;font-size:.9rem;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+details.q{border-top:1px solid var(--rule);padding:8px 0}
+details.q summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px}
+details.q .ans{margin:8px 0 2px 2px;padding-left:12px;border-left:4px solid var(--blue);font-weight:600;white-space:pre-line}
+details.q .cnt{color:var(--ink-soft);font-size:.85rem;white-space:nowrap}
+
+/* data */
+.panel{background:var(--card);border:1.5px solid var(--ink);border-radius:4px;padding:14px 16px;margin:0 0 14px}
+.panel h3{margin-top:0}
+.panel p{margin:0 0 10px}
+.list-item{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--rule)}
+.list-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+ol.steps{margin:0 0 12px;padding-left:22px}
+ol.steps li{margin:0 0 6px}
+ol.steps a{color:var(--blue);font-weight:600}
+.mono{word-break:break-all;font-size:.8rem;color:var(--ink-soft)}
+@media (pointer:coarse){
+  nav button{padding:14px 14px 13px}
+  .btn,.controls select{min-height:44px;padding:9px 14px}
+  .topic{padding-top:12px;padding-bottom:12px}
+  details.area>summary{padding:14px}
+  input[type=checkbox]{width:23px;height:23px}
+  .seg button{min-height:40px}
+}
+/* toast + lightbox */
+#toast{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0));transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 28px);max-width:420px}
+.toast{pointer-events:auto;background:var(--ink);color:var(--paper);padding:10px 14px;border-radius:6px;display:flex;gap:14px;align-items:center;justify-content:space-between;width:100%;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.toast button{background:none;border:0;color:var(--yellow);font-weight:600;padding:2px 4px}
+.toast.banish{background:var(--black);color:var(--yellow);border:2px solid var(--yellow)}
+#lightbox{position:fixed;inset:0;background:rgba(5,10,18,.88);z-index:40;display:none;align-items:center;justify-content:center;padding:18px;cursor:zoom-out}
+#lightbox.on{display:flex}
+#lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation-duration:.01ms!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="head">
+      <h1 class="brand">Pilot flashcards</h1>
+      <button class="badge" id="syncbadge" type="button" hidden aria-label="Sync status, open Progress"></button>
+    </div>
+    <nav id="nav" aria-label="Sections">
+      <button data-view="study">Study</button>
+      <button data-view="topics">Topics</button>
+      <button data-view="stats">Stats</button>
+      <button data-view="data">Progress</button>
+    </nav>
+  </div>
+</header>
+<main><div class="wrap" id="view"></div></main>
+<div id="toast" aria-live="polite"></div>
+<div id="lightbox" role="dialog" aria-label="Enlarged image"><img alt=""></div>
+
+<script src="cards.js"></script>
+<script>
+(function(){
+'use strict';
+var CARDS=window.CARDS, TOPICS=window.TOPICS;
+CARDS.forEach(function(c){c.id=String(c.id)});   // ids are used as storage keys, so keep them strings
+var byId=new Map(CARDS.map(function(c){return [c.id,c]}));
+var topicByKey=new Map(TOPICS.map(function(t){return [t.key,t]}));
+var LS='pilotFlashcards.v1';
+var MIN_ATTEMPTS=3;   // answers a topic needs before it is ranked as strong or weak
+var $=function(s){return document.querySelector(s)};
+
+/* ---------- storage ---------- */
+function freshStore(){return {progress:{},round:1,resetAt:0,prefs:{sel:null,mode:'all'}}}
+function load(){
+  try{
+    var o=JSON.parse(localStorage.getItem(LS));
+    if(o&&o.progress&&typeof o.progress==='object'){
+      o.prefs=Object.assign({sel:null,mode:'all'},o.prefs||{});
+      o.round=o.round>0?o.round:1; o.resetAt=o.resetAt||0;
+      return o;
+    }
+  }catch(e){}
+  return freshStore();
+}
+var store=load();
+function save(){
+  try{localStorage.setItem(LS,JSON.stringify(store))}
+  catch(e){toast('Could not save in this browser. Use Progress > Download to keep a copy.')}
+}
+// progress entry: r right count, w missed count, k right streak, st 'a' active | 'r' done this round | 'b' banished, ts last change
+function getP(id){var p=store.progress[id];return p?{r:p.r,w:p.w,k:p.k,st:p.st,ts:p.ts||0}:{r:0,w:0,k:0,st:'a',ts:0}}
+function setP(id,p){store.progress[id]=p}
+function commit(){save();scheduleSync(1500)}
+
+/* ---------- helpers ---------- */
+function h(tag,attrs){
+  var el=document.createElement(tag);
+  if(attrs)for(var k in attrs){
+    var v=attrs[k];
+    if(k==='class')el.className=v;
+    else if(k==='text')el.textContent=v;
+    else if(k.slice(0,2)==='on')el.addEventListener(k.slice(2),v);
+    else if(v===true)el.setAttribute(k,'');
+    else if(v!==false&&v!=null)el.setAttribute(k,v);
+  }
+  for(var i=2;i<arguments.length;i++){
+    var c=arguments[i]; if(c==null||c===false)continue;
+    el.appendChild(typeof c==='string'?document.createTextNode(c):c);
+  }
+  return el;
+}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function pct(x){return Math.round(x*100)+'%'}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function trunc(s,n){return s.length>n?s.slice(0,n-1).trim()+'…':s}
+function toast(msg,opts){
+  opts=opts||{};
+  var box=$('#toast');
+  var t=h('div',{class:'toast'+(opts.cls?' '+opts.cls:'')},h('span',{text:msg}));
+  if(opts.action){t.appendChild(h('button',{text:opts.action.label,onclick:function(){opts.action.fn();t.remove()}}))}
+  box.appendChild(t);
+  setTimeout(function(){t.remove()},opts.ms||4200);
+}
+function selSet(){return store.prefs.sel?new Set(store.prefs.sel):null}
+function inSel(c,set){return !set||c.t.some(function(k){return set.has(k)})}
+function isActive(c){return getP(c.id).st==='a'}
+
+/* ---------- session ---------- */
+var view='study', dirty=true;
+var S={queue:[],revealed:false,right:0,wrong:0,retired:0,undo:[],started:0};
+
+function buildQueue(){
+  var set=selSet(), mode=store.prefs.mode;
+  var pool=CARDS.filter(function(c){
+    if(!isActive(c)||!inSel(c,set))return false;
+    var p=getP(c.id);
+    if(mode==='missed')return p.w>0;
+    if(mode==='new')return p.r+p.w===0;
+    return true;
+  });
+  if(mode==='weak'){
+    var sc=new Map(pool.map(function(c){
+      var p=getP(c.id), n=p.r+p.w;
+      return [c.id,(n===0?.35:(p.w+.5)/(n+1))+Math.random()*.15];
+    }));
+    pool.sort(function(a,b){return sc.get(b.id)-sc.get(a.id)});
+  } else shuffle(pool);
+  return pool.map(function(c){return c.id});
+}
+function startSession(){
+  S={queue:buildQueue(),revealed:false,right:0,wrong:0,retired:0,undo:[],started:0};
+  S.started=S.queue.length; dirty=false;
+}
+function insertAt(id,n){S.queue.splice(Math.min(S.queue.length,n),0,id)}
+
+function rate(kind){
+  if(!S.queue.length||!S.revealed)return;
+  var id=S.queue[0], p=getP(id);
+  S.undo.push({id:id,prev:JSON.stringify(p),had:!!store.progress[id],queue:S.queue.slice(),right:S.right,wrong:S.wrong,retired:S.retired});
+  if(S.undo.length>30)S.undo.shift();
+  S.queue.shift(); p.ts=Date.now();
+  if(kind==='wrong'){p.w++;p.k=0;S.wrong++;insertAt(id,3+Math.floor(Math.random()*3))}
+  else if(kind==='again'){p.r++;p.k++;S.right++;insertAt(id,9+Math.floor(Math.random()*6))}
+  else if(kind==='retire'){p.r++;p.k++;p.st='r';S.right++;S.retired++}
+  else if(kind==='banish'){p.st='b';S.retired++}
+  setP(id,p); commit(); S.revealed=false;
+  if(kind==='banish')toast('Banished. This card will not come back.',{cls:'banish',action:{label:'Undo',fn:undo},ms:5000});
+  render(); window.scrollTo(0,0);
+}
+function undo(){
+  var u=S.undo.pop(); if(!u){toast('Nothing to undo.');return}
+  var p=JSON.parse(u.prev); p.ts=Date.now();   // newer stamp so the undo also wins when synced
+  setP(u.id,p);
+  S.queue=u.queue; S.right=u.right; S.wrong=u.wrong; S.retired=u.retired; S.revealed=true;
+  commit(); view='study'; render(); window.scrollTo(0,0);
+}
+// Start the next pass: cards marked "Got it" come back. Banished cards never do.
+function nextRound(){
+  var set=selSet(), now=Date.now();
+  CARDS.forEach(function(c){
+    if(!inSel(c,set))return;
+    var p=getP(c.id);
+    if(p.st==='r'){p.st='a';p.ts=now;setP(c.id,p)}
+  });
+  store.round++; commit(); dirty=true; render(); window.scrollTo(0,0);
+}
+
+/* ---------- study view ---------- */
+var MODES=[['all','All remaining cards, shuffled'],['weak','Weak spots first'],['missed','Only cards I have missed'],['new','Only cards I have not seen']];
+function selSummary(){
+  var set=selSet(); if(!set)return 'All topics';
+  return set.size===1?'1 topic':set.size+' topics';
+}
+function acsBlock(c){
+  var box=h('div',{class:'acs'}), max=2;
+  c.t.slice(0,max).forEach(function(k,i){
+    var t=topicByKey.get(k), sub=c.s[i], p=h('p');
+    p.appendChild(h('span',{class:'t',text:t.key==='NONE'?t.name:t.areaName+': '+t.name}));
+    if(sub)p.appendChild(h('span',{class:'sub',text:sub}));
+    box.appendChild(p);
+  });
+  if(c.t.length>max)box.appendChild(h('p',{class:'more',text:'and '+(c.t.length-max)+' more ACS '+(c.t.length-max===1?'topic':'topics')}));
+  return box;
+}
+function imageEl(c){
+  var fig=h('figure');
+  var img=h('img',{src:c.img,alt:'Figure for this question. Select to enlarge.',referrerpolicy:'no-referrer',loading:'eager'});
+  img.addEventListener('click',function(e){e.stopPropagation();var lb=$('#lightbox');lb.querySelector('img').src=c.img;lb.classList.add('on')});
+  img.addEventListener('error',function(){
+    fig.textContent='';
+    fig.appendChild(h('div',{class:'imgfail'},'This image could not load. Check your connection. ',h('a',{href:c.img,target:'_blank',rel:'noopener',text:'Open it directly'}),'.'));
+  });
+  fig.appendChild(img); return fig;
+}
+function signs(){
+  var wrap=h('div',{class:'signs',role:'group','aria-label':'Rate your answer'});
+  var miss=h('button',{class:'sign miss',type:'button',onclick:function(){rate('wrong')}},
+    h('span',{class:'key',text:'1'}),h('span',{class:'big',text:'Missed it'}),h('span',{class:'small',text:'Show me again soon'}));
+  var again=h('button',{class:'sign again',type:'button',onclick:function(){rate('again')}},
+    h('span',{class:'key',text:'2'}),h('span',{class:'big',text:'Got it'}),h('span',{class:'small',text:'Show me again later'}));
+  var done=h('button',{class:'sign done',type:'button','aria-label':'Got it, done until the next round'},
+    h('span',{class:'key',text:'3'}),h('span',{class:'big',text:'Got it'}),h('span',{class:'small',text:'Done until next round'}));
+  // Secret: hold this button (about 0.7 s) or Shift+click it to banish a card forever.
+  var timer=null, fired=false;
+  function stop(){clearTimeout(timer);done.classList.remove('charging')}
+  done.addEventListener('pointerdown',function(){
+    fired=false; done.classList.add('charging');
+    timer=setTimeout(function(){fired=true;stop();rate('banish')},700);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(function(ev){done.addEventListener(ev,stop)});
+  done.addEventListener('contextmenu',function(e){e.preventDefault()});
+  done.addEventListener('click',function(e){
+    if(fired){fired=false;return}
+    rate(e.shiftKey?'banish':'retire');
+  });
+  wrap.appendChild(miss);wrap.appendChild(again);wrap.appendChild(done);
+  return wrap;
+}
+function reveal(){S.revealed=true;render()}
+function renderStudy(root){
+  if(dirty)startSession();
+  // Cards changed elsewhere (another device) may no longer be active; skip them.
+  var skipped=false;
+  while(S.queue.length&&getP(S.queue[0]).st!=='a'){S.queue.shift();skipped=true}
+  if(skipped)S.revealed=false;
+  var left=S.queue.length;
+  root.appendChild(h('div',{class:'strip'},
+    h('span',{},h('b',{text:String(left)}),' '+(left===1?'card':'cards')+' left in this session'),
+    h('span',{class:'tally'},h('span',{text:'Round '+store.round}),h('span',{text:'Got it '+S.right}),h('span',{text:'Missed '+S.wrong}))));
+  var modeSel=h('select',{'aria-label':'Which cards to study',onchange:function(e){store.prefs.mode=e.target.value;save();dirty=true;render()}});
+  MODES.forEach(function(m){var o=h('option',{value:m[0],text:m[1]});if(store.prefs.mode===m[0])o.selected=true;modeSel.appendChild(o)});
+  root.appendChild(h('div',{class:'controls'},
+    modeSel,
+    h('button',{class:'btn',type:'button',onclick:function(){setView('topics')},text:selSummary()+', change'}),
+    h('button',{class:'btn',type:'button',onclick:function(){dirty=true;render()},text:'Reshuffle'}),
+    h('span',{class:'spacer'}),
+    h('button',{class:'btn',type:'button',disabled:!S.undo.length,onclick:undo,text:'Undo'})));
+
+  if(!left){
+    var set=selSet(), act=0, ret=0;
+    CARDS.forEach(function(c){if(!inSel(c,set))return;var st=getP(c.id).st;if(st==='a')act++;else if(st==='r')ret++});
+    var box=h('section',{class:'empty'}), row=h('div',{class:'row'});
+    if(set&&set.size===0){
+      box.appendChild(h('h2',{text:'No topics selected'}));
+      box.appendChild(h('p',{text:'Pick at least one topic to study.'}));
+    }else if(act===0&&ret>0){
+      box.appendChild(h('h2',{text:'Round '+store.round+' complete'}));
+      box.appendChild(h('p',{text:'You have been through every card in '+(set?'these topics':'the deck')+'. '+plural(ret,'card')+' will come back in round '+(store.round+1)+'. Banished cards stay gone.'}));
+      row.appendChild(h('button',{class:'btn primary',type:'button',onclick:nextRound,text:'Start round '+(store.round+1)+' ('+plural(ret,'card')+')'}));
+    }else if(act===0){
+      box.appendChild(h('h2',{text:'Nothing left to study'}));
+      box.appendChild(h('p',{text:'Every card in these topics is banished. Choose other topics.'}));
+    }else if(S.started>0){
+      box.appendChild(h('h2',{text:'Session complete'}));
+      box.appendChild(h('p',{text:'You rated '+plural(S.right+S.wrong,'answer')+': '+S.right+' right, '+S.wrong+' missed.'}));
+      row.appendChild(h('button',{class:'btn primary',type:'button',onclick:function(){store.prefs.mode='all';save();dirty=true;render()},text:'Study all remaining cards'}));
+    }else{
+      box.appendChild(h('h2',{text:'Nothing matches this mode'}));
+      box.appendChild(h('p',{text:'Try "All remaining cards" or a different set of topics.'}));
+      row.appendChild(h('button',{class:'btn primary',type:'button',onclick:function(){store.prefs.mode='all';save();dirty=true;render()},text:'Study all remaining cards'}));
+    }
+    row.appendChild(h('button',{class:'btn',type:'button',onclick:function(){setView('stats')},text:'See stats'}));
+    row.appendChild(h('button',{class:'btn',type:'button',onclick:function(){setView('topics')},text:'Choose topics'}));
+    box.appendChild(row); root.appendChild(box); return;
+  }
+  var c=byId.get(S.queue[0]);
+  var card=h('article',{class:'card'+(S.revealed?' revealed':' front')});
+  card.appendChild(h('p',{class:'question',text:c.q}));
+  if(c.img)card.appendChild(imageEl(c));
+  if(!S.revealed){
+    card.addEventListener('click',reveal);
+    card.appendChild(h('div',{class:'reveal'},h('button',{class:'btn primary',type:'button',onclick:function(e){e.stopPropagation();reveal()},text:'Show answer'})));
+    root.appendChild(card);
+    root.appendChild(h('p',{class:'hint',text:'Tap the card or press Space to see the answer.'}));
+  }else{
+    card.appendChild(h('p',{class:'answer',text:c.a}));
+    card.appendChild(acsBlock(c));
+    root.appendChild(card);
+    root.appendChild(h('div',{class:'signs-bar'},signs()));
+    root.appendChild(h('p',{class:'hint',text:'Keys 1, 2 and 3 rate the card. U undoes.'}));
+  }
+}
+
+/* ---------- topics view ---------- */
+function areaGroups(){
+  var m=new Map();
+  TOPICS.forEach(function(t){
+    if(!m.has(t.area))m.set(t.area,{area:t.area,name:t.areaName,topics:[]});
+    m.get(t.area).topics.push(t);
+  });
+  return Array.from(m.values());
+}
+function topicCounts(){
+  var m=new Map();
+  TOPICS.forEach(function(t){m.set(t.key,{total:0,left:0})});
+  CARDS.forEach(function(c){c.t.forEach(function(k){var x=m.get(k);x.total++;if(isActive(c))x.left++})});
+  return m;
+}
+function setSel(set){store.prefs.sel=(set.size===TOPICS.length)?null:Array.from(set);save();dirty=true}
+function renderTopics(root){
+  root.appendChild(h('h2',{class:'page',text:'Choose topics'}));
+  root.appendChild(h('p',{class:'lead',text:'Only cards from checked topics show up when you study. Cards that belong to more than one topic appear if any of their topics is checked.'}));
+  var counts=topicCounts();
+  var cur=selSet()||new Set(TOPICS.map(function(t){return t.key}));
+  var weakKeys=rankTopics().weak.map(function(r){return r.key});
+  root.appendChild(h('div',{class:'controls'},
+    h('button',{class:'btn',type:'button',text:'Select all',onclick:function(){setSel(new Set(TOPICS.map(function(t){return t.key})));render()}}),
+    h('button',{class:'btn',type:'button',text:'Clear all',onclick:function(){store.prefs.sel=[];save();dirty=true;render()}}),
+    h('button',{class:'btn',type:'button',disabled:!weakKeys.length,text:'Only my weakest topics',onclick:function(){setSel(new Set(weakKeys));render()}}),
+    h('span',{class:'spacer'}),
+    h('button',{class:'btn primary',type:'button',text:'Study these',onclick:function(){setView('study')}})));
+  areaGroups().forEach(function(g){
+    var keys=g.topics.map(function(t){return t.key});
+    var nSel=keys.filter(function(k){return cur.has(k)}).length;
+    var total=0,left=0;keys.forEach(function(k){total+=counts.get(k).total;left+=counts.get(k).left});
+    var cb=h('input',{type:'checkbox','aria-label':g.name,onclick:function(e){e.stopPropagation()},onchange:function(e){
+      var next=new Set(cur);keys.forEach(function(k){e.target.checked?next.add(k):next.delete(k)});
+      if(next.size===0){store.prefs.sel=[];save();dirty=true}else setSel(next);render();
+    }});
+    cb.checked=nSel===keys.length;cb.indeterminate=nSel>0&&nSel<keys.length;
+    var det=h('details',{class:'area',open:g.topics.length>1&&nSel>0&&nSel<keys.length});
+    det.appendChild(h('summary',{},h('span',{class:'areahead'},cb,h('span',{class:'aname',text:g.name})),h('span',{class:'meta',text:left+' of '+total+' left'})));
+    g.topics.forEach(function(t){
+      var n=counts.get(t.key);
+      var tcb=h('input',{type:'checkbox',onchange:function(e){
+        var next=new Set(cur);e.target.checked?next.add(t.key):next.delete(t.key);
+        if(next.size===0){store.prefs.sel=[];save();dirty=true}else setSel(next);render();
+      }});
+      tcb.checked=cur.has(t.key);
+      det.appendChild(h('div',{class:'topic'},h('label',{},tcb,h('span',{text:t.name})),h('span',{class:'meta',text:n.left+' of '+n.total+' left'})));
+    });
+    root.appendChild(det);
+  });
+}
+
+/* ---------- stats ---------- */
+function groupStats(keysFn){
+  var m=new Map();
+  CARDS.forEach(function(c){
+    var p=store.progress[c.id];
+    Array.from(new Set(keysFn(c))).forEach(function(k){
+      var g=m.get(k);if(!g){g={key:k,cards:0,r:0,w:0,done:0};m.set(k,g)}
+      g.cards++;
+      if(p){g.r+=p.r;g.w+=p.w;if(p.st!=='a')g.done++}
+    });
+  });
+  return Array.from(m.values()).map(function(g){g.n=g.r+g.w;g.acc=g.n?g.r/g.n:null;return g});
+}
+function rankTopics(){
+  var rows=groupStats(function(c){return c.t}).filter(function(g){return g.n>=MIN_ATTEMPTS});
+  var weak=rows.slice().sort(function(a,b){return a.acc-b.acc||b.n-a.n}).filter(function(g){return g.acc<1}).slice(0,5);
+  var strong=rows.slice().sort(function(a,b){return b.acc-a.acc||b.n-a.n}).slice(0,5);
+  return {weak:weak,strong:strong,ranked:rows.length};
+}
+function statRow(g,name,area,tone){
+  var cls='bar'+(g.acc==null?' none':tone||(g.acc<.6?' weak':g.acc>=.85?' strong':''));
+  return h('div',{class:'row-s'},
+    h('div',{class:'top'},
+      h('span',{},h('span',{class:'nm',text:name}),area?h('span',{class:'ar',text:area}):null),
+      h('span',{class:'pc',text:g.acc==null?'':pct(g.acc)})),
+    h('div',{class:cls},g.acc==null?null:h('i',{style:'width:'+Math.round(g.acc*100)+'%'})),
+    h('div',{class:'note',text:g.n?(g.r+' right, '+g.w+' missed, '+g.done+' of '+g.cards+' done this round'):('No attempts yet. '+plural(g.cards,'card')+'.')}));
+}
+var statGroup='topic', statSort='weak';
+function renderStats(root){
+  var all=CARDS.map(function(c){return {c:c,p:getP(c.id)}});
+  var r=0,w=0,seen=0,ret=0,ban=0;
+  all.forEach(function(x){r+=x.p.r;w+=x.p.w;if(x.p.r+x.p.w>0)seen++;if(x.p.st==='r')ret++;if(x.p.st==='b')ban++});
+  root.appendChild(h('h2',{class:'page',text:'Your stats'}));
+  var tiles=h('div',{class:'tiles'});
+  [[r+w?pct(r/(r+w)):'None yet','Overall accuracy'],[String(r+w),'Answers rated'],[seen+' of '+CARDS.length,'Cards seen'],[String(store.round),'Current round'],[String(ret),'Done this round'],[String(ban),'Banished']].forEach(function(t){
+    tiles.appendChild(h('div',{class:'tile'},h('b',{text:t[0]}),h('span',{text:t[1]})));
+  });
+  root.appendChild(tiles);
+  if(!r&&!w)root.appendChild(h('p',{class:'lead',text:'Rate a few cards in Study and your strongest and weakest topics will show up here.'}));
+
+  var rk=rankTopics();
+  var two=h('div',{class:'two'});
+  var weakBox=h('div',{},h('h3',{text:'Needs more study'}));
+  var strongBox=h('div',{},h('h3',{text:'Strongest'}));
+  if(rk.ranked<2){
+    var msg='Topics are ranked after '+MIN_ATTEMPTS+' answers each.';
+    weakBox.appendChild(h('p',{class:'note',text:msg}));strongBox.appendChild(h('p',{class:'note',text:msg}));
+  }else{
+    rk.weak.forEach(function(g){var t=topicByKey.get(g.key);weakBox.appendChild(statRow(g,t.name,t.key==='NONE'?'':t.areaName,' weak'))});
+    if(!rk.weak.length)weakBox.appendChild(h('p',{class:'note',text:'No topic has a miss yet. Nice.'}));
+    rk.strong.forEach(function(g){var t=topicByKey.get(g.key);strongBox.appendChild(statRow(g,t.name,t.key==='NONE'?'':t.areaName,' strong'))});
+    if(rk.weak.length)weakBox.appendChild(h('div',{class:'controls',style:'margin-top:12px'},
+      h('button',{class:'btn primary',type:'button',text:'Study my weakest topics',onclick:function(){setSel(new Set(rk.weak.map(function(g){return g.key})));store.prefs.mode='all';save();setView('study')}})));
+  }
+  two.appendChild(weakBox);two.appendChild(strongBox);root.appendChild(two);
+
+  root.appendChild(h('h3',{text:'Every topic'}));
+  var ctl=h('div',{class:'controls'});
+  var seg=h('div',{class:'seg',role:'group','aria-label':'Group by'});
+  [['topic','By topic'],['area','By area']].forEach(function(o){seg.appendChild(h('button',{type:'button','aria-pressed':String(statGroup===o[0]),text:o[1],onclick:function(){statGroup=o[0];render()}}))});
+  var sortSel=h('select',{'aria-label':'Sort',onchange:function(e){statSort=e.target.value;render()}});
+  [['weak','Weakest first'],['strong','Strongest first'],['left','Most cards left'],['az','Alphabetical']].forEach(function(o){var op=h('option',{value:o[0],text:o[1]});if(statSort===o[0])op.selected=true;sortSel.appendChild(op)});
+  ctl.appendChild(seg);ctl.appendChild(sortSel);root.appendChild(ctl);
+  var rows=groupStats(function(c){return statGroup==='topic'?c.t:c.t.map(function(k){return topicByKey.get(k).area})});
+  var nameOf=function(g){
+    if(statGroup==='topic'){var t=topicByKey.get(g.key);return {n:t.name,a:t.key==='NONE'?'':t.areaName}}
+    var ar=TOPICS.find(function(t){return t.area===g.key});return {n:ar.areaName,a:''};
+  };
+  rows.sort(function(a,b){
+    if(statSort==='az')return nameOf(a).n.localeCompare(nameOf(b).n);
+    if(statSort==='left')return (b.cards-b.done)-(a.cards-a.done);
+    if(statSort==='strong'){var sa=a.acc==null?-1:a.acc,sb=b.acc==null?-1:b.acc;return sb-sa||b.n-a.n}
+    var aa=a.acc==null?2:a.acc, bb=b.acc==null?2:b.acc;
+    return aa-bb||b.n-a.n;
+  });
+  var list=h('div',{});rows.forEach(function(g){var nm=nameOf(g);list.appendChild(statRow(g,nm.n,nm.a))});
+  root.appendChild(list);
+
+  var missed=all.filter(function(x){return x.p.w>0}).sort(function(a,b){return b.p.w-a.p.w||(a.p.r-b.p.r)}).slice(0,10);
+  var solid=all.filter(function(x){return x.p.r>0&&x.p.w===0}).sort(function(a,b){return b.p.r-a.p.r}).slice(0,10);
+  var qBox=function(title,rows,txt){
+    var box=h('div',{},h('h3',{text:title}));
+    if(!rows.length)box.appendChild(h('p',{class:'note',text:'Nothing here yet.'}));
+    rows.forEach(function(x){
+      box.appendChild(h('details',{class:'q'},h('summary',{},h('span',{text:trunc(x.c.q,90)}),h('span',{class:'cnt',text:txt(x.p)})),h('div',{class:'ans',text:x.c.a})));
+    });
+    return box;
+  };
+  root.appendChild(qBox('Questions you miss most',missed,function(p){return 'missed '+p.w+' of '+(p.r+p.w)}));
+  root.appendChild(qBox('Questions you never miss',solid,function(p){return 'right '+p.r+(p.r===1?' time':' times')}));
+  if(missed.length)root.appendChild(h('div',{class:'controls',style:'margin-top:16px'},
+    h('button',{class:'btn primary',type:'button',text:'Drill every missed card',onclick:function(){store.prefs.mode='missed';store.prefs.sel=null;save();setView('study')}})));
+}
+
+/* ---------- sync through a private GitHub gist ---------- */
+var SYNC_LS='pilotFlashcards.sync.v1';
+var GFILE='pilot-flashcards-progress.json';
+var GDESC='Pilot flashcards progress (written by the flashcard site)';
+function loadSync(){try{var o=JSON.parse(localStorage.getItem(SYNC_LS));if(o&&o.token)return o}catch(e){}return {token:'',gistId:''}}
+var sync=loadSync();
+function saveSync(){try{localStorage.setItem(SYNC_LS,JSON.stringify(sync))}catch(e){}}
+var SS={state:sync.token?'idle':'off',msg:'',last:0,busy:false,again:false,timer:null};
+
+function sig(s){
+  var p=s.progress;
+  return Object.keys(p).sort().map(function(id){var e=p[id];return id+':'+e.r+','+e.w+','+e.k+','+e.st+','+(e.ts||0)}).join(';')+'|'+s.round+'|'+(s.resetAt||0);
+}
+function syncable(s){return {version:2,round:s.round,resetAt:s.resetAt||0,progress:s.progress}}
+// Per card, the most recently changed copy wins. A reset stamps resetAt, which discards anything older.
+function mergeSync(local,remote){
+  remote=remote||{};
+  var rp=remote.progress||{}, lr=local.resetAt||0, rr=remote.resetAt||0, reset=Math.max(lr,rr);
+  var round=rr>lr?(remote.round||1):lr>rr?(local.round||1):Math.max(local.round||1,remote.round||1);
+  var out={}, ids=new Set(Object.keys(local.progress).concat(Object.keys(rp)));
+  ids.forEach(function(id){
+    var a=local.progress[id], b=rp[id], pick;
+    if(!a)pick=b;else if(!b)pick=a;
+    else if((b.ts||0)>(a.ts||0))pick=b;
+    else if((a.ts||0)>(b.ts||0))pick=a;
+    else pick=(b.r+b.w)>(a.r+a.w)?b:a;
+    if(byId.has(id)&&(pick.ts||0)>=reset)out[id]={r:pick.r|0,w:pick.w|0,k:pick.k|0,st:pick.st,ts:pick.ts||0};
+  });
+  return {round:round,resetAt:reset,progress:out};
+}
+function gh(path,method,body){
+  var headers={'Accept':'application/vnd.github+json','Authorization':'Bearer '+sync.token};
+  if(body)headers['Content-Type']='application/json';
+  return fetch('https://api.github.com'+path,{method:method||'GET',headers:headers,body:body?JSON.stringify(body):undefined,cache:'no-store'});
+}
+function httpErr(r){
+  var e=new Error(r.status===401?'GitHub rejected the token. Make a new one and reconnect.':
+    r.status===403?'GitHub refused the request. Check that the token has the gist scope.':'GitHub returned error '+r.status+'.');
+  e.status=r.status;return e;
+}
+function findGist(){
+  var page=1;
+  function next(){
+    return gh('/gists?per_page=100&page='+page).then(function(r){
+      if(!r.ok)throw httpErr(r);
+      return r.json();
+    }).then(function(list){
+      for(var i=0;i<list.length;i++)if(list[i].files&&list[i].files[GFILE])return list[i].id;
+      if(list.length<100||page>=5)return '';
+      page++;return next();
+    });
+  }
+  return next();
+}
+function statusText(){
+  return {off:'',idle:'Sync on',syncing:'Syncing',ok:'Synced',error:'Sync problem'}[SS.state]||'';
+}
+function updateSyncUI(){
+  var b=$('#syncbadge');
+  if(b){b.hidden=SS.state==='off';b.dataset.state=SS.state;b.textContent=statusText()}
+  var line=$('#syncline');
+  if(line){
+    var t=statusText();
+    if(SS.state==='ok'&&SS.last)t+=', last at '+new Date(SS.last).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    if(SS.state==='error')t=SS.msg;
+    line.textContent=t;
+  }
+}
+function setSyncState(state,msg){SS.state=state;SS.msg=msg||'';updateSyncUI()}
+function scheduleSync(ms){
+  if(!sync.token)return;
+  clearTimeout(SS.timer);SS.timer=setTimeout(function(){syncNow()},ms==null?1500:ms);
+}
+function afterRemoteChange(){
+  if(view==='study'&&!S.undo.length&&!S.revealed)dirty=true;
+  render();
+}
+async function syncNow(){
+  if(!sync.token)return;
+  if(SS.busy){SS.again=true;return}
+  SS.busy=true;setSyncState('syncing');
+  try{
+    if(!sync.gistId){var found=await findGist();if(found){sync.gistId=found;saveSync()}}
+    var remote=null;
+    if(sync.gistId){
+      var r=await gh('/gists/'+sync.gistId);
+      if(r.status===404){sync.gistId='';saveSync();throw new Error('The sync gist is gone. Press Sync now to make a new one.')}
+      if(!r.ok)throw httpErr(r);
+      var d=await r.json(), f=d.files&&d.files[GFILE];
+      if(f){
+        var txt=f.content;
+        if(f.truncated)txt=await (await fetch(f.raw_url,{cache:'no-store'})).text();
+        try{remote=JSON.parse(txt)}catch(e){remote=null}
+      }
+    }
+    var before=sig(store), m=mergeSync(store,remote);
+    store.progress=m.progress;store.round=m.round;store.resetAt=m.resetAt;
+    var after=sig(store), changed=before!==after;
+    if(changed)save();
+    if(!sync.gistId){
+      var cr=await gh('/gists','POST',{description:GDESC,public:false,files:(function(){var o={};o[GFILE]={content:JSON.stringify(syncable(store))};return o})()});
+      if(!cr.ok)throw httpErr(cr);
+      sync.gistId=(await cr.json()).id;saveSync();
+    }else{
+      var rs=remote?sig({progress:remote.progress||{},round:remote.round||1,resetAt:remote.resetAt||0}):null;
+      if(rs!==after){
+        var pr=await gh('/gists/'+sync.gistId,'PATCH',{files:(function(){var o={};o[GFILE]={content:JSON.stringify(syncable(store))};return o})()});
+        if(!pr.ok)throw httpErr(pr);
+      }
+    }
+    SS.last=Date.now();setSyncState('ok');
+    if(changed)afterRemoteChange();
+  }catch(e){
+    setSyncState('error',e instanceof TypeError?'Offline. It will retry when you are back online.':(e.message||'Sync failed.'));
+  }finally{
+    SS.busy=false;
+    if(SS.again){SS.again=false;scheduleSync(500)}
+    if(view==='data')updateSyncUI();
+  }
+}
+function setupLink(){
+  var base=location.href.split('#')[0];
+  return base+'#sync='+encodeURIComponent(sync.token)+(sync.gistId?'&gist='+encodeURIComponent(sync.gistId):'');
+}
+function syncPanel(){
+  var box=h('div',{class:'panel'},h('h3',{text:'Sync across devices'}));
+  if(!sync.token){
+    box.appendChild(h('p',{text:'Keep one set of progress on your phone and computer. It saves to a private gist in your own GitHub account, so no other service is needed.'}));
+    box.appendChild(h('ol',{class:'steps'},
+      h('li',{},h('a',{href:'https://github.com/settings/tokens/new?scopes=gist&description=Pilot%20flashcards%20sync',target:'_blank',rel:'noopener',text:'Open the GitHub token page'}),'. The gist box is already checked and nothing else should be.'),
+      h('li',{text:'Set Expiration to No expiration, press Generate token, and copy the token.'}),
+      h('li',{text:'Paste it below and press Connect.'})));
+    var inp=h('input',{type:'password',id:'tokenin',placeholder:'Paste your GitHub token',autocomplete:'off',autocapitalize:'off',spellcheck:'false','aria-label':'GitHub token'});
+    box.appendChild(inp);
+    box.appendChild(h('button',{class:'btn primary',type:'button',text:'Connect',onclick:function(){
+      var t=inp.value.trim();if(!t){toast('Paste your token first.');return}
+      sync={token:t,gistId:''};saveSync();SS.state='idle';render();syncNow();
+    }}));
+  }else{
+    box.appendChild(h('p',{id:'syncline',text:''}));
+    box.appendChild(h('div',{class:'controls'},
+      h('button',{class:'btn primary',type:'button',text:'Sync now',onclick:function(){syncNow()}}),
+      h('button',{class:'btn',type:'button',text:'Copy phone setup link',onclick:function(){
+        var url=setupLink();
+        if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(url).then(function(){toast('Link copied. Open it on your phone once.')},function(){window.prompt('Copy this link',url)});
+        else window.prompt('Copy this link',url);
+      }}),
+      h('button',{class:'btn',type:'button',text:'Turn off sync here',onclick:function(){
+        sync={token:'',gistId:''};saveSync();SS.state='off';render();
+        toast('Sync is off on this device. Your progress stays here and in the gist.');
+      }})));
+    box.appendChild(h('p',{class:'note',text:'The setup link contains your token, so treat it like a password. Opening it on another device connects that device to the same progress.'}));
+    if(sync.gistId)box.appendChild(h('p',{class:'mono',text:'Gist '+sync.gistId}));
+  }
+  return box;
+}
+
+/* ---------- progress view ---------- */
+function download(name,text){
+  var a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:name});
+  document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function restoreList(title,flag,blurb){
+  var items=CARDS.filter(function(c){return getP(c.id).st===flag});
+  var box=h('div',{class:'panel'},h('h3',{text:title+' ('+items.length+')'}),h('p',{class:'note',text:blurb}));
+  if(items.length){
+    box.appendChild(h('div',{class:'controls'},h('button',{class:'btn',type:'button',text:'Bring all back',onclick:function(){
+      var now=Date.now();items.forEach(function(c){var p=getP(c.id);p.st='a';p.ts=now;setP(c.id,p)});
+      commit();dirty=true;toast('Brought back '+plural(items.length,'card')+'.');render();
+    }})));
+    items.slice(0,200).forEach(function(c){
+      box.appendChild(h('div',{class:'list-item'},h('span',{text:c.q,title:c.q}),h('button',{class:'btn',type:'button',text:'Bring back',onclick:function(){
+        var p=getP(c.id);p.st='a';p.ts=Date.now();setP(c.id,p);commit();dirty=true;render();
+      }})));
+    });
+  }
+  return box;
+}
+function renderData(root){
+  root.appendChild(h('h2',{class:'page',text:'Your progress'}));
+  root.appendChild(syncPanel());
+  var fileIn=h('input',{type:'file',accept:'application/json,.json',style:'display:none',onchange:function(e){
+    var f=e.target.files[0];if(!f)return;
+    var rd=new FileReader();
+    rd.onload=function(){
+      try{
+        var o=JSON.parse(rd.result);
+        if(!o||typeof o.progress!=='object')throw new Error('bad');
+        if(!confirm('Replace the progress on this device with the contents of this file?'))return;
+        var now=Date.now(), prog={};
+        Object.keys(o.progress).forEach(function(id){
+          if(!byId.has(id))return;var p=o.progress[id];
+          prog[id]={r:p.r|0,w:p.w|0,k:p.k|0,st:(p.st==='r'||p.st==='b')?p.st:'a',ts:now};
+        });
+        store.progress=prog;store.round=o.round>0?o.round:1;store.resetAt=now-1;
+        commit();dirty=true;toast('Progress loaded.');render();
+      }catch(err){toast('That file is not a progress backup from this site.')}
+    };
+    rd.readAsText(f);
+  }});
+  root.appendChild(h('div',{class:'panel'},h('h3',{text:'Backup file'}),
+    h('p',{class:'note',text:'Optional. A downloaded copy you can keep or load back in.'}),
+    h('div',{class:'controls'},
+      h('button',{class:'btn primary',type:'button',text:'Download progress',onclick:function(){
+        download('pilot-flashcards-progress-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(syncable(store),null,1));
+      }}),
+      h('button',{class:'btn',type:'button',text:'Load a backup',onclick:function(){fileIn.click()}}),fileIn)));
+  root.appendChild(restoreList('Done this round','r','Cards you marked "Got it". They all come back when you start the next round.'));
+  root.appendChild(restoreList('Banished cards','b','Banished cards never come back on their own. You can still restore one here if you banished it by mistake.'));
+  root.appendChild(h('div',{class:'panel'},h('h3',{text:'Start over'}),
+    h('p',{text:'Erases every right and wrong count, returns to round 1, and brings back all cards, including banished ones. With sync on, this reset reaches your other devices too.'}),
+    h('button',{class:'btn danger',type:'button',text:'Reset all progress',onclick:function(){
+      if(confirm('Erase all progress? This cannot be undone.')){
+        store.progress={};store.round=1;store.resetAt=Date.now();commit();dirty=true;toast('Progress reset.');render();
+      }
+    }})));
+  updateSyncUI();
+}
+
+/* ---------- shell ---------- */
+function setView(v){view=v;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();render();window.scrollTo(0,0)}
+function render(){
+  var root=$('#view');root.textContent='';
+  document.querySelectorAll('#nav button').forEach(function(b){
+    if(b.dataset.view===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+  if(view==='study')renderStudy(root);
+  else if(view==='topics')renderTopics(root);
+  else if(view==='stats')renderStats(root);
+  else renderData(root);
+  updateSyncUI();
+}
+document.querySelectorAll('#nav button').forEach(function(b){b.addEventListener('click',function(){setView(b.dataset.view)})});
+$('#syncbadge').addEventListener('click',function(){setView('data')});
+$('#lightbox').addEventListener('click',function(){this.classList.remove('on')});
+
+document.addEventListener('keydown',function(e){
+  var lb=$('#lightbox');
+  if(e.key==='Escape'&&lb.classList.contains('on')){lb.classList.remove('on');return}
+  if(view!=='study'||e.ctrlKey||e.metaKey||e.altKey)return;
+  var tag=e.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  var onButton=!!e.target.closest('button');
+  if((e.key===' '||e.key==='Enter')&&!onButton&&!S.revealed&&S.queue.length){e.preventDefault();reveal();return}
+  if(e.key==='u'||e.key==='U'){undo();return}
+  if(!S.revealed)return;
+  if(e.code==='Digit1')rate('wrong');
+  else if(e.code==='Digit2')rate('again');
+  else if(e.code==='Digit3')rate(e.shiftKey?'banish':'retire');
+});
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&sync.token&&Date.now()-SS.last>15000)syncNow();
+});
+window.addEventListener('online',function(){if(sync.token)syncNow()});
+
+/* ---------- start up ---------- */
+(function bootstrap(){
+  // A setup link looks like  .../#sync=TOKEN&gist=ID  and connects this device in one tap.
+  try{
+    var hp=new URLSearchParams(location.hash.replace(/^#/,''));
+    var tok=hp.get('sync');
+    if(tok){
+      sync={token:tok.trim(),gistId:(hp.get('gist')||'').trim()};saveSync();
+      SS.state='idle';
+      history.replaceState(null,'',location.pathname+location.search);
+      toast('Sync connected on this device.');
+    }
+  }catch(e){}
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  }
+  render();
+  if(sync.token)syncNow();
+})();
+})();
+</script>
+</body>
+</html>
